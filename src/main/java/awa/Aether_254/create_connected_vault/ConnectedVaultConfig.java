@@ -1,4 +1,4 @@
-package awa.Aether_254.create_unrestricted_vault;
+package awa.Aether_254.create_connected_vault;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -7,13 +7,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import net.neoforged.fml.loading.FMLPaths;
 
-public final class UnrestrictedVaultConfig {
+public final class ConnectedVaultConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path PATH = FMLPaths.CONFIGDIR.get().resolve("create_unrestricted_vault.json");
-
+    private static final Path PATH = FMLPaths.CONFIGDIR.get().resolve("create_connected_vault.json");
     private static Data data = new Data();
 
-    private UnrestrictedVaultConfig() {
+    private ConnectedVaultConfig() {
     }
 
     public static Data get() {
@@ -29,12 +28,11 @@ public final class UnrestrictedVaultConfig {
         } catch (IOException | RuntimeException ignored) {
             data = new Data();
         }
-        sanitize();
         save();
     }
 
     public static void save() {
-        sanitize();
+        data.maxVaultsPerPool = Math.max(2, Math.min(1024, data.maxVaultsPerPool));
         try {
             Files.createDirectories(PATH.getParent());
             Files.writeString(PATH, GSON.toJson(data));
@@ -42,20 +40,8 @@ public final class UnrestrictedVaultConfig {
         }
     }
 
-    private static void sanitize() {
-        data.maxWidth = Math.max(1, Math.min(data.maxWidth, 1024));
-        data.maxLengthMultiplier = Math.max(1, Math.min(data.maxLengthMultiplier, 4096));
-    }
-
-    public static int maxLength(int width) {
-        long length = (long) width * data.maxLengthMultiplier;
-        return (int) Math.min(length, Integer.MAX_VALUE);
-    }
-
     public static final class Data {
         public boolean enabled = true;
-        public boolean verticalVaultsEnabled = true;
-        public int maxWidth = 16;
-        public int maxLengthMultiplier = 16;
+        public int maxVaultsPerPool = 64;
     }
 }

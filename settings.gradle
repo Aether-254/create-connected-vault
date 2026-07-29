@@ -6,4 +6,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = "create-unrestricted-vault"
+rootProject.name = "create-connected-vault"

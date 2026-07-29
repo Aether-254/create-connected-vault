@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "awa.Aether_254.create_connected_vault.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ItemVaultBlockEntityMixin",
+    "ItemVaultBlockMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
