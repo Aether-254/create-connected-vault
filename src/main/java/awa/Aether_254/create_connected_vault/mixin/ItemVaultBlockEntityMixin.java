@@ -28,6 +28,8 @@ abstract class ItemVaultBlockEntityMixin implements ConnectedVaultAccess {
     @Unique
     private final Set<BlockPos> connectedVault$links = new HashSet<>();
     @Unique
+    private BlockPos connectedVault$master;
+    @Unique
     private IItemHandler connectedVault$nativeHandler;
     @Unique
     private boolean connectedVault$wrapped;
@@ -43,14 +45,17 @@ abstract class ItemVaultBlockEntityMixin implements ConnectedVaultAccess {
     @Inject(method = "initCapability", at = @At("RETURN"), remap = false)
     private void connectedVault$combineCapabilities(CallbackInfo ci) {
         if (connectedVault$wrapped || ConnectedVaultManager.isAssembling()
-            || !ConnectedVaultConfig.get().enabled || itemCapability == null || connectedVault$links.isEmpty())
+            || !ConnectedVaultConfig.get().enabled || itemCapability == null)
+            return;
+        ItemVaultBlockEntity self = (ItemVaultBlockEntity) (Object) this;
+        ItemVaultBlockEntity controller = ConnectedVaultManager.controllerOf(self);
+        if (controller == null || ((ConnectedVaultAccess) controller).connectedVault$getLinks().isEmpty())
             return;
         connectedVault$nativeHandler = itemCapability.getCapability();
         if (connectedVault$nativeHandler == null)
             return;
-        ItemVaultBlockEntity self = (ItemVaultBlockEntity) (Object) this;
         itemCapability = ICapabilityProvider.of(
-            () -> ConnectedVaultManager.buildHandler(self, connectedVault$nativeHandler));
+            () -> ConnectedVaultManager.buildHandler(controller, connectedVault$nativeHandler));
         connectedVault$wrapped = true;
     }
 
@@ -64,6 +69,8 @@ abstract class ItemVaultBlockEntityMixin implements ConnectedVaultAccess {
             CompoundTag pos = (CompoundTag) entry;
             connectedVault$links.add(new BlockPos(pos.getInt("X"), pos.getInt("Y"), pos.getInt("Z")));
         }
+        connectedVault$master = tag.contains("ConnectedVaultMaster")
+            ? BlockPos.of(tag.getLong("ConnectedVaultMaster")) : null;
     }
 
     @Inject(method = "write", at = @At("TAIL"), remap = false)
@@ -79,11 +86,23 @@ abstract class ItemVaultBlockEntityMixin implements ConnectedVaultAccess {
             links.add(pos);
         }
         tag.put("ConnectedVaultLinks", links);
+        if (connectedVault$master != null)
+            tag.putLong("ConnectedVaultMaster", connectedVault$master.asLong());
     }
 
     @Override
     public Set<BlockPos> connectedVault$getLinks() {
         return connectedVault$links;
+    }
+
+    @Override
+    public BlockPos connectedVault$getMaster() {
+        return connectedVault$master;
+    }
+
+    @Override
+    public void connectedVault$setMaster(BlockPos master) {
+        connectedVault$master = master == null ? null : master.immutable();
     }
 
     @Override
