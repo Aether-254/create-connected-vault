@@ -8,6 +8,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Queue;
 import java.util.Set;
+import java.util.Map;
+import java.util.UUID;
+import java.util.HashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -16,6 +19,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 public final class ConnectedVaultManager {
     private static final ThreadLocal<Boolean> ASSEMBLING = ThreadLocal.withInitial(() -> false);
+    private static final Map<UUID, Selection> SELECTIONS = new HashMap<>();
 
     private ConnectedVaultManager() {
     }
@@ -80,6 +84,22 @@ public final class ConnectedVaultManager {
         return true;
     }
 
+    public static SelectionResult selectOrToggle(UUID player, ItemVaultBlockEntity part) {
+        ItemVaultBlockEntity controller = part.getControllerBE();
+        if (controller == null || controller.getLevel() == null)
+            return SelectionResult.INVALID;
+        Selection previous = SELECTIONS.remove(player);
+        if (previous == null || previous.level != controller.getLevel()
+            || previous.controller.equals(controller.getBlockPos())) {
+            SELECTIONS.put(player, new Selection(controller.getLevel(), controller.getBlockPos().immutable()));
+            return SelectionResult.SELECTED;
+        }
+        BlockEntity first = previous.level.getBlockEntity(previous.controller);
+        if (!(first instanceof ItemVaultBlockEntity firstVault))
+            return SelectionResult.INVALID;
+        return toggle(firstVault, controller) ? SelectionResult.TOGGLED : SelectionResult.INVALID;
+    }
+
     private static List<ItemVaultBlockEntity> findGroup(ItemVaultBlockEntity start) {
         Level level = start.getLevel();
         if (level == null)
@@ -109,5 +129,14 @@ public final class ConnectedVaultManager {
             vault.setChanged();
             vault.sendData();
         }
+    }
+
+    public enum SelectionResult {
+        SELECTED,
+        TOGGLED,
+        INVALID
+    }
+
+    private record Selection(Level level, BlockPos controller) {
     }
 }
