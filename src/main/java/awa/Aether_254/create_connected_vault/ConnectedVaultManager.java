@@ -173,15 +173,13 @@ public final class ConnectedVaultManager {
             return;
         ASSEMBLING.set(true);
         try {
-            IItemHandler mainHandler = level.getCapability(
-                Capabilities.ItemHandler.BLOCK, main.getBlockPos(), null);
+            IItemHandler mainHandler = nativeHandler(main);
             if (mainHandler == null)
                 return;
             for (ItemVaultBlockEntity vault : group) {
                 if (vault == main)
                     continue;
-                IItemHandler source = level.getCapability(
-                    Capabilities.ItemHandler.BLOCK, vault.getBlockPos(), null);
+                IItemHandler source = nativeHandler(vault);
                 if (source == null || source == mainHandler)
                     continue;
                 for (int slot = 0; slot < source.getSlots(); slot++) {
@@ -197,6 +195,12 @@ public final class ConnectedVaultManager {
         } finally {
             ASSEMBLING.set(false);
         }
+    }
+
+    private static IItemHandler nativeHandler(ItemVaultBlockEntity vault) {
+        IItemHandler handler = ((ConnectedVaultAccess) vault).connectedVault$getNativeHandler();
+        return handler != null ? handler : vault.getLevel().getCapability(
+            Capabilities.ItemHandler.BLOCK, vault.getBlockPos(), null);
     }
 
     private static void invalidate(List<ItemVaultBlockEntity> vaults) {
